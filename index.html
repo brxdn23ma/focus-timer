@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Focus timer</title>
-<meta name="claude:search" content="A focus timer that runs long focus blocks followed by short breaks, repeating for a session length you choose, such as three hours. You set the focus length, break length, an optional longer break every few rounds and the total session time, then start, pause or skip. A large ring counts down the current block and a timeline below shows every block in the session. Similar to a Pomodoro timer or deep work timer.">
+<meta name="claude:search" content="A focus timer that runs long focus blocks followed by short breaks, repeating for a session length you choose, such as three hours. It keeps a profile of your progress in the browser: a calendar of the days you hit your daily focus goal, your current and longest streaks (one missed day allowed), and your three most recent timer settings. Similar to a Pomodoro timer or deep work timer with a habit tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --focus:light-dark(#1f3a5f,#0f1d30);--rest:light-dark(#ffd8c2,#3a2219);--long:light-dark(#ffb59a,#4a2618);
---accent:#ff6a3d;--paper:light-dark(#ffffff,#141414);--ink:light-dark(#141414,#f3f1ee);--soft:light-dark(#f1f0ee,#1f1f1f);--line:light-dark(#dedcd8,#333)}
+--accent:#ff6a3d;--accent-soft:light-dark(#ffe1d6,#4a2618);--paper:light-dark(#ffffff,#141414);--ink:light-dark(#141414,#f3f1ee);--soft:light-dark(#f1f0ee,#1f1f1f);--line:light-dark(#dedcd8,#333);--mute:light-dark(#555,#aaa)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
 .band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 #hero{background:var(--focus);color:#fff;transition:background .6s}
@@ -23,6 +24,7 @@ body{background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,san
 header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 h1{font:600 clamp(28px,4vw,40px)/1.05 Outfit,sans-serif;margin:0}
 #sum{opacity:.8;font-size:15px}
+#who{color:inherit;font-weight:600;font-size:15px;text-decoration:none;border-bottom:2px solid var(--accent)}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:clamp(16px,3vw,32px)}
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
 .dial{position:relative;width:min(100%,440px);aspect-ratio:1;margin:0 auto}
@@ -37,8 +39,9 @@ h1{font:600 clamp(28px,4vw,40px)/1.05 Outfit,sans-serif;margin:0}
 .side h2{font:400 clamp(22px,3vw,30px)/1.15 Outfit,sans-serif;margin:0 0 6px}
 #next{opacity:.8;margin:0 0 20px}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
-button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button,.btn{font:600 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 #go{background:var(--accent);border-color:var(--accent);color:#fff;min-width:140px}
 .stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:28px}
 .stats b{display:block;font:400 30px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
@@ -51,29 +54,75 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #tl i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
 #tl div.now{outline:2px solid currentColor;outline-offset:-2px}
 .tlk{display:flex;justify-content:space-between;font-size:13px;opacity:.8;margin-top:6px}
-#set h2{font:600 26px/1.1 Outfit,sans-serif;margin:0 0 4px}
-#set p.note{margin:0 0 20px;color:light-dark(#555,#aaa)}
+section h2.t{font:600 26px/1.1 Outfit,sans-serif;margin:0 0 4px}
+p.note{margin:0 0 20px;color:var(--mute)}
 .presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
 .presets button{border:2px solid var(--line);font-weight:500;min-height:44px;padding:0 16px}
-.presets button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.presets button.on,.rc.on>button:first-child{border-color:var(--accent);background:var(--accent);color:#fff}
+.sub{font:600 14px Inter,sans-serif;color:var(--mute);margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
+.rc{display:inline-flex;align-items:center;gap:4px}
+.rc button{border:2px solid var(--line);font-weight:500;min-height:44px;padding:0 16px}
+.rc button.ed{width:44px;padding:0;font-size:16px}
+.rc input{font:500 16px Inter,sans-serif;min-height:44px;border:2px solid var(--accent);border-radius:999px;padding:0 16px;background:var(--paper);color:var(--ink);width:200px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 label.f{display:block;background:var(--soft);border-radius:14px;padding:14px 16px}
-label.f span{display:block;font-size:14px;color:light-dark(#555,#aaa)}
+label.f span{display:block;font-size:14px;color:var(--mute)}
 .num{display:flex;align-items:center;gap:8px;margin-top:6px}
-.num input{width:100%;font:400 30px Outfit,sans-serif;border:0;background:transparent;color:var(--ink);padding:0}
-.num em{font-style:normal;color:light-dark(#555,#aaa);font-size:15px}
+.num input{flex:1;width:0;min-width:2.4ch;font:400 30px Outfit,sans-serif;border:0;background:transparent;color:var(--ink);padding:0}
+.num em{flex:none;font-style:normal;color:var(--mute);font-size:15px}
 .num button{min-height:44px;width:44px;padding:0;border:2px solid var(--line);font-size:20px;flex:none}
 .opts{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px}
 .opts label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .opts input{width:22px;height:22px;accent-color:var(--accent)}
 #pend{color:var(--accent);font-weight:600;min-height:1.5em;margin-top:12px}
+/* progress */
+#progress{background:var(--soft)}
+.prow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.prow select,.prow input[type=text]{font:500 16px Inter,sans-serif;min-height:48px;border:2px solid var(--line);border-radius:999px;padding:0 18px;background:var(--paper);color:var(--ink)}
+.prow button,.prow .btn{border:2px solid var(--line);font-weight:500;min-height:44px;padding:0 18px}
+#pMsg{color:var(--accent);font-weight:600;min-height:1.5em;margin:0 0 12px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:12px}
+@media(max-width:860px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{background:var(--paper);border-radius:14px;padding:14px 16px}
+.tile b{display:block;font:400 34px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:14px;color:var(--mute)}
+.tile small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+#streakTip{margin:14px 0 0;font-weight:500}
+.goalbox{background:var(--paper);border-radius:14px;padding:14px 16px;margin-top:12px}
+.goalbox .opts{margin-top:6px}
+#kudos{color:var(--accent);font-weight:600;margin:8px 0 0}
+.cal{background:var(--paper);border-radius:14px;padding:14px 16px}
+.calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.calh b{font:600 20px Outfit,sans-serif}
+.calh button{width:44px;min-height:44px;padding:0;border:2px solid var(--line)}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cg .dow{font-size:12px;color:var(--mute);text-align:center;padding-bottom:2px}
+.cg button{all:unset;box-sizing:border-box;position:relative;aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font:500 15px Inter,sans-serif;cursor:pointer;background:var(--soft);font-variant-numeric:tabular-nums;overflow:hidden}
+.cg button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.cg button i{position:absolute;left:0;right:0;bottom:0;background:var(--accent-soft)}
+.cg button span{position:relative}
+.cg button.q{background:var(--accent);color:#fff}
+.cg button.q i{display:none}
+.cg button.g{outline:2px dashed var(--accent);outline-offset:-3px}
+.cg button.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.cg button.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+.cg button.fut{opacity:.45;cursor:default}
+.cg button.out{visibility:hidden}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--soft)}
+.legend .lq{background:var(--accent)}
+.legend .lp{background:linear-gradient(to top,var(--accent-soft) 50%,var(--soft) 50%)}
+.legend .lg{outline:2px dashed var(--accent);outline-offset:-2px}
+#dayInfo{margin:12px 0 0;min-height:3em}
 @media(prefers-reduced-motion:reduce){#hero,#arc{transition:none}}
 </style>
 </head>
 <body>
 <section class="band" id="hero">
  <div class="wrap">
-  <header><h1>Focus timer</h1><div id="sum"></div></header>
+  <header><h1>Focus timer</h1><div><a id="who" href="#progress"></a> <span id="sum"></span></div></header>
   <div class="stage">
    <div class="dial">
     <svg viewBox="0 0 200 200" aria-hidden="true"><circle id="track" cx="100" cy="100" r="90"/><circle id="arc" cx="100" cy="100" r="90"/></svg>
@@ -88,7 +137,8 @@ label.f span{display:block;font-size:14px;color:light-dark(#555,#aaa)}
      <button id="reset">Reset</button>
     </div>
     <div class="stats">
-     <div><b id="sFocus">0:00</b><span>focused so far</span></div>
+     <div><b id="sFocus">0:00</b><span>focused this session</span></div>
+     <div><b id="sToday">0 min</b><span id="sTodayL">today</span></div>
      <div><b id="sLeft">0:00</b><span>left in session</span></div>
      <div><b id="sEnd">–</b><span>finishes at</span></div>
     </div>
@@ -99,10 +149,57 @@ label.f span{display:block;font-size:14px;color:light-dark(#555,#aaa)}
  </div>
 </section>
 
+<section class="band" id="progress">
+ <div class="wrap">
+  <h2 class="t">Your progress</h2>
+  <p class="note">Progress is kept per profile in this browser. Use Export and Import to move it to another device.</p>
+  <div class="prow" id="pView">
+   <select id="pSel" aria-label="Profile"></select>
+   <button id="pNew">New profile</button>
+   <button id="pRen">Rename</button>
+   <button id="pExp">Export</button>
+   <label class="btn">Import<input type="file" id="pImp" accept=".json,application/json" hidden></label>
+  </div>
+  <div class="prow" id="pForm" hidden>
+   <input type="text" id="pName" maxlength="30" aria-label="Profile name" placeholder="Profile name">
+   <button id="pOk">Save</button>
+   <button id="pCancel">Cancel</button>
+  </div>
+  <p id="pMsg" role="status"></p>
+  <div class="pgrid">
+   <div>
+    <div class="tiles">
+     <div class="tile"><b id="tCur">0</b><span>current streak</span><small id="tCurD"></small></div>
+     <div class="tile"><b id="tBest">0</b><span>longest streak</span><small id="tBestD"></small></div>
+     <div class="tile"><b id="tMonth">0</b><span>goal days this month</span><small id="tMonthD"></small></div>
+     <div class="tile"><b id="tAll">0</b><span>goal days in total</span><small id="tAllD"></small></div>
+    </div>
+    <p id="streakTip"></p>
+    <div class="goalbox">
+     <label class="f" style="padding:0;background:none"><span>Daily focus goal (a "goal day" is a day you reach it)</span>
+      <div class="num"><button data-g="-15" aria-label="Lower goal">−</button><input id="goal" type="number" min="15" max="720" step="15" inputmode="numeric"><em>min</em><button data-g="15" aria-label="Raise goal">+</button></div></label>
+     <div class="opts"><label><input type="checkbox" id="cntBrk"> Count short and long breaks as focus time</label></div>
+     <p id="kudos" hidden></p>
+    </div>
+   </div>
+   <div>
+    <div class="cal">
+     <div class="calh"><button id="cPrev" aria-label="Previous month">‹</button><b id="cTitle"></b><button id="cNext" aria-label="Next month">›</button></div>
+     <div class="cg" id="cGrid"></div>
+     <div class="legend"><span><i class="lq"></i>Goal met</span><span><i class="lp"></i>Some focus</span><span><i class="lg"></i>Missed, streak kept</span></div>
+    </div>
+    <p id="dayInfo"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
 <section class="band" id="set">
  <div class="wrap">
-  <h2>Your rhythm</h2>
-  <p class="note">Pick a preset or set your own. Settings are saved in this browser.</p>
+  <h2 class="t">Your rhythm</h2>
+  <p class="note">Pick a preset or set your own. Your last 3 settings are kept for each profile, so you can switch between setups for different situations.</p>
+  <div id="recentBox" hidden><p class="sub">Recent</p><div class="presets" id="recent"></div></div>
+  <p class="sub">Presets</p>
   <div class="presets" id="presets"></div>
   <div class="grid">
    <label class="f"><span>Focus block</span><div class="num"><button data-s="focus" data-d="-5" aria-label="Less focus">−</button><input id="focus" type="number" min="5" max="180" inputmode="numeric"><em>min</em><button data-s="focus" data-d="5" aria-label="More focus">+</button></div></label>
@@ -129,11 +226,79 @@ const PRESETS=[
  {n:'Steady 45/10',focus:45,brk:10,lng:0,every:4,hours:3}];
 const KEYS=['focus','brk','lng','every','hours'];
 const LIM={focus:[5,180],brk:[1,60],lng:[0,90],every:[1,12],hours:[.5,12]};
-let cfg={...PRESETS[0],auto:true,chime:true};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('ft.cfg')||'{}'))}catch(e){}
-let st={blocks:[],idx:0,run:false,endAt:0,left:0,started:false,done:false};
-let pending=false,actx=null;
+const DEF={focus:50,brk:10,lng:20,every:3,hours:3,auto:true,chime:true};
 
+// ---------- dates and text ----------
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fromKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`};
+const hm=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?(m?`${h} h ${m} min`:`${h} h`):`${m} min`};
+const clock=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const short=k=>fromKey(k).toLocaleDateString([],{day:'numeric',month:'short'});
+const NAME={focus:'Focus',rest:'Short break',long:'Long break'};
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+
+// ---------- profiles (guest mode, stored in this browser) ----------
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const blankP=()=>({cfg:{...DEF},recent:[],days:{},goal:120,countBreaks:false});
+let prof=LS.get('ft.profiles',null);
+if(!prof||!Array.isArray(prof.list)||!prof.list.length){
+ const id=uid(),p=blankP(),old=LS.get('ft.cfg',null);
+ if(old)p.cfg={...DEF,...old};
+ prof={active:id,list:[{id,name:'Guest'}]};LS.set('ft.p.'+id,p);LS.set('ft.profiles',prof);
+}
+if(!prof.list.some(x=>x.id===prof.active))prof.active=prof.list[0].id;
+let P,cfg,dirty=false,lastSave=0;
+function loadP(){
+ P=Object.assign(blankP(),LS.get('ft.p.'+prof.active,{}));
+ P.cfg={...DEF,...P.cfg};if(!Array.isArray(P.recent))P.recent=[];if(!P.days||typeof P.days!=='object')P.days={};
+ cfg=P.cfg;
+}
+// merge with what is stored, keeping the larger value for each day, so a second open tab can't wipe progress
+function saveP(){
+ const k='ft.p.'+prof.active,o=LS.get(k,null);
+ if(o&&o.days&&typeof o.days==='object')for(const[d,v]of Object.entries(o.days)){if(!v)continue;const r=dayRec(d);r.f=Math.max(r.f,+v.f||0);r.b=Math.max(r.b,+v.b||0);r.s=Math.max(r.s,+v.s||0)}
+ LS.set(k,P);dirty=false;lastSave=Date.now();
+}
+const save=saveP;
+loadP();
+
+// ---------- progress log ----------
+function dayRec(k){return P.days[k]||(P.days[k]={f:0,b:0,s:0})}
+// credit time from a to b (ms timestamps) to focus or break, split at midnight
+function credit(a,b,kind){
+ while(a<b){const d=new Date(a),e=Math.min(b,addDays(d,1).getTime());dayRec(keyOf(d))[kind==='focus'?'f':'b']+=e-a;a=e}
+ dirty=true;
+}
+const dayTotal=r=>r?r.f+(P.countBreaks?r.b:0):0;
+const isGoal=r=>!!r&&dayTotal(r)>=P.goal*60000;
+
+// streaks: a run of goal days where you never miss 2 days in a row. Missed days don't add to the length.
+function streaks(){
+ const today=keyOf(new Date()),grace=new Set();
+ const ks=Object.keys(P.days).filter(k=>isGoal(P.days[k])).sort();
+ const res={cur:0,curStart:null,best:0,bestStart:null,bestEnd:null,missedYesterday:false,todayDone:isGoal(P.days[today]),grace,goalDays:ks};
+ if(!ks.length)return res;
+ let len=0,start=null,miss=0;const end=fromKey(today);
+ for(let d=fromKey(ks[0]);d<=end;d=addDays(d,1)){
+  const k=keyOf(d);
+  if(isGoal(P.days[k])){
+   if(len&&miss===1)grace.add(keyOf(addDays(d,-1)));
+   if(!len)start=k;len++;miss=0;
+   if(len>=res.best){res.best=len;res.bestStart=start;res.bestEnd=k}
+  }else if(k!==today&&len){miss++;if(miss>=2)len=0}
+ }
+ res.cur=len;res.curStart=len?start:null;
+ if(len&&miss===1){res.missedYesterday=true;grace.add(keyOf(addDays(end,-1)))}
+ return res;
+}
+
+// ---------- timer ----------
+let st,pending=false,actx=null;
 function plan(c){
  const out=[],total=Math.round(c.hours*60);let t=0,r=0;
  while(t<total){
@@ -145,12 +310,7 @@ function plan(c){
  }
  return out;
 }
-const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
-const hm=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?(m?`${h} h ${m} min`:`${h} h`):`${m} min`};
-const clock=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-const NAME={focus:'Focus',rest:'Short break',long:'Long break'};
-
-function fresh(){st={blocks:plan(cfg),idx:0,run:false,endAt:0,left:0,started:false,done:false};st.left=st.blocks[0].m*60000;pending=false}
+function fresh(){st={blocks:plan(cfg),idx:0,run:false,endAt:0,left:0,mark:0,started:false,done:false};st.left=st.blocks[0].m*60000;pending=false}
 function curLeft(){return st.run?st.endAt-Date.now():st.left}
 
 function chime(k){
@@ -160,19 +320,24 @@ function chime(k){
    o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.9);
    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+1)})}catch(e){}
 }
+function finish(){st.run=false;st.done=true;st.left=0;dayRec(keyOf(new Date())).s++;dirty=true;saveP();drawProgress()}
 
-function advance(now){
- // move past finished blocks, carrying over time if the tab slept
- while(st.run&&st.endAt<=now){
-  if(st.idx>=st.blocks.length-1){st.run=false;st.done=true;st.left=0;chime('rest');break}
-  const over=now-st.endAt;st.idx++;const b=st.blocks[st.idx];chime(b.k);
-  if(cfg.auto){st.endAt=st.endAt+b.m*60000}else{st.run=false;st.left=b.m*60000;break}
-  if(over<0)break;
+// log elapsed time up to now, and move past finished blocks (also if the tab slept)
+function tick(now){
+ while(st.run){
+  const b=st.blocks[st.idx],seg=Math.min(now,st.endAt);
+  if(seg>st.mark){credit(st.mark,seg,b.k);st.mark=seg}
+  if(st.endAt>now)break;
+  if(st.idx>=st.blocks.length-1){finish();chime('rest');break}
+  st.idx++;const nb=st.blocks[st.idx];chime(nb.k);
+  if(cfg.auto)st.endAt+=nb.m*60000;else{st.run=false;st.left=nb.m*60000}
  }
 }
 
+let lastDay=keyOf(new Date()),lastProg=0;
 function draw(){
- const now=Date.now();advance(now);
+ const now=Date.now();tick(now);
+ if(dirty&&now-lastSave>5000)saveP();
  const B=st.blocks,b=B[st.idx],left=curLeft(),dur=b.m*60000;
  const hero=$('hero');hero.className='band'+(st.done?'':b.k==='focus'?'':b.k==='long'?' long':' rest');
  $('phase').textContent=st.done?'Session complete':NAME[b.k];
@@ -185,50 +350,180 @@ function draw(){
  const nx=B[st.idx+1];
  $('msg').textContent=st.done?'Nice work. That is the whole session.':!st.started?'Ready when you are':!st.run?'Paused':b.k==='focus'?'Heads down':b.k==='long'?'Step away for a proper rest':'Stand up, stretch, look far away';
  $('next').textContent=st.done?'':nx?`Next: ${NAME[nx.k].toLowerCase()}, ${nx.m} min`:'This is the last block';
- // stats
  let foc=0,rest=0;B.forEach((x,i)=>{const ms=x.m*60000;if(i<st.idx){if(x.k==='focus')foc+=ms}else if(i===st.idx){if(x.k==='focus')foc+=ms-left;rest+=left}else rest+=ms});
  if(st.done)rest=0;
  $('sFocus').textContent=hm(foc/60000);$('sLeft').textContent=hm(rest/60000);
  $('sEnd').textContent=st.done?'Done':clock(new Date(now+rest));
- // timeline
+ const tk=keyOf(new Date(now)),tr=P.days[tk];
+ $('sToday').textContent=hm(dayTotal(tr)/60000);
+ $('sTodayL').textContent=isGoal(tr)?`today, goal of ${hm(P.goal)} met`:`today, of ${hm(P.goal)} goal`;
  const tot=B.reduce((a,x)=>a+x.m,0),tl=$('tl');
- if(tl.children.length!==B.length){tl.innerHTML=B.map((x,i)=>`<div class="${x.k==='focus'?'f':''}" style="flex:${x.m} 1 0" title="${NAME[x.k]}, ${x.m} min"><i></i></div>`).join('')}
+ if(tl.children.length!==B.length){tl.innerHTML=B.map(x=>`<div class="${x.k==='focus'?'f':''}" style="flex:${x.m} 1 0" title="${NAME[x.k]}, ${x.m} min"><i></i></div>`).join('')}
  [...tl.children].forEach((d,i)=>{const p=st.done||i<st.idx?100:i>st.idx?0:Math.min(100,(dur-left)/dur*100);d.firstChild.style.width=p+'%';d.classList.toggle('now',i===st.idx&&!st.done)});
  $('tlEnd').textContent=hm(tot);
- $('sum').textContent=`${cfg.focus} min focus · ${cfg.brk} min break${cfg.lng?` · ${cfg.lng} min long break every ${cfg.every}`:''} · ${cfg.hours} h`;
+ $('sum').textContent=`· ${cfg.focus} min focus · ${cfg.brk} min break${cfg.lng?` · ${cfg.lng} min long break every ${cfg.every}`:''} · ${cfg.hours} h`;
  document.title=st.started&&!st.done?`${mmss(left)} ${NAME[b.k]}`:'Focus timer';
  $('pend').textContent=pending?'New settings will apply when you press Reset.':'';
+ // refresh the progress panel every 30 s while running, and when the date changes
+ if(tk!==lastDay||(st.run&&now-lastProg>30000)){lastDay=tk;drawProgress()}
 }
 
+// ---------- settings ----------
+const same=(a,c)=>KEYS.every(k=>a[k]===c[k]);
+const label=c=>`${c.focus}/${c.brk}${c.lng?` +${c.lng}`:''} · ${c.hours} h`;
+function remember(){
+ const c={};KEYS.forEach(k=>c[k]=cfg[k]);
+ const old=P.recent.find(r=>same(r,c));
+ P.recent=[{...c,name:old?.name||''},...P.recent.filter(r=>!same(r,c))].slice(0,3);
+ saveP();fillRecent();
+}
+let editing=-1;
+function fillRecent(){
+ $('recentBox').hidden=!P.recent.length;
+ $('recent').innerHTML=P.recent.map((r,i)=>i===editing
+  ?`<span class="rc"><input id="rcName" maxlength="24" value="${esc(r.name)}" placeholder="Name, e.g. Library" aria-label="Name for ${esc(label(r))}"><button class="ed" data-rs="${i}" aria-label="Save name">✓</button></span>`
+  :`<span class="rc ${same(r,cfg)?'on':''}"><button data-r="${i}">${r.name?`${esc(r.name)} · `:''}${esc(label(r))}</button><button class="ed" data-re="${i}" aria-label="Name this setting" title="Name this setting">✎</button></span>`).join('');
+ if(editing>=0){const inp=$('rcName');inp.focus();inp.select()}
+}
 function fill(){KEYS.forEach(k=>$(k).value=cfg[k]);$('auto').checked=cfg.auto;$('chime').checked=cfg.chime;
- $('presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}" class="${KEYS.every(k=>p[k]===cfg[k])?'on':''}">${p.n}, ${p.hours} h</button>`).join('')}
-function save(){try{localStorage.setItem('ft.cfg',JSON.stringify(cfg))}catch(e){}}
+ $('presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}" class="${same(p,cfg)?'on':''}">${p.n}, ${p.hours} h</button>`).join('');
+ fillRecent()}
 function changed(){save();fill();if(st.started&&!st.done)pending=true;else fresh();draw()}
 
+// ---------- progress panel ----------
+let calMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selDay=keyOf(new Date());
+function drawProgress(){
+ lastProg=Date.now();
+ const pr=prof.list.find(x=>x.id===prof.active);
+ $('who').textContent=pr.name;
+ $('pSel').innerHTML=prof.list.map(x=>`<option value="${esc(x.id)}" ${x.id===prof.active?'selected':''}>${esc(x.name)}</option>`).join('');
+ $('goal').value=P.goal;$('cntBrk').checked=P.countBreaks;
+ const s=streaks(),today=keyOf(new Date()),now=new Date();
+ $('tCur').textContent=s.cur;$('tCurD').textContent=s.cur?`goal days since ${short(s.curStart)}`:'goal days';
+ $('tBest').textContent=s.best;$('tBestD').textContent=s.best?(s.bestStart===s.bestEnd?short(s.bestStart):`${short(s.bestStart)} to ${short(s.bestEnd)}`):'goal days';
+ const mk=keyOf(now).slice(0,7),inMonth=s.goalDays.filter(k=>k.startsWith(mk)).length;
+ $('tMonth').textContent=inMonth;$('tMonthD').textContent=`of ${now.getDate()} days so far`;
+ $('tAll').textContent=s.goalDays.length;
+ const tracked=Object.keys(P.days).filter(k=>P.days[k].f>0).length;
+ $('tAllD').textContent=`out of ${plural(tracked,'day')} with focus`;
+ $('streakTip').textContent=!s.cur?(s.goalDays.length?'Reach your daily goal today to start a new streak.':'Reach your daily goal to start a streak. You can miss one day without losing it.')
+  :s.todayDone?'Goal met today. Your streak is safe.'
+  :s.missedYesterday?'You missed yesterday. Reach your goal today to keep the streak going.'
+  :'Reach your goal today to extend the streak. Missing one day is fine; missing two in a row ends it.';
+ const tr=P.days[today];
+ const k=$('kudos');k.hidden=!(P.countBreaks&&tr&&tr.b>0);
+ if(!k.hidden)k.textContent=`Kudos for working through your breaks: ${hm(tr.b/60000)} of break time counts toward today.`;
+ // calendar
+ const y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+ $('cTitle').textContent=first.toLocaleDateString([],{month:'long',year:'numeric'});
+ $('cNext').disabled=y===now.getFullYear()&&m===now.getMonth();
+ let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dow">${d}</div>`).join('');
+ for(let i=0;i<off;i++)h+='<button class="out" tabindex="-1" aria-hidden="true"></button>';
+ for(let d=1;d<=n;d++){
+  const kk=keyOf(new Date(y,m,d)),r=P.days[kk],fut=kk>today,g=isGoal(r);
+  const ratio=r?Math.min(1,dayTotal(r)/(P.goal*60000)):0;
+  const cls=[g?'q':'',s.grace.has(kk)?'g':'',kk===today?'today':'',kk===selDay?'sel':'',fut?'fut':''].join(' ');
+  const desc=g?'goal met':s.grace.has(kk)?'missed, streak kept':r&&dayTotal(r)?`${hm(dayTotal(r)/60000)}`:'no focus';
+  h+=`<button class="${cls}" data-d="${kk}" ${fut?'disabled':''} aria-label="${d}, ${desc}"><i style="height:${Math.round(ratio*100)}%"></i><span>${d}</span></button>`;
+ }
+ $('cGrid').innerHTML=h;
+ // selected day
+ const r=P.days[selDay],dn=fromKey(selDay).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
+ if(!r||(!r.f&&!r.b)){$('dayInfo').textContent=`${dn}: no focus time recorded.`+(s.grace.has(selDay)?' Your streak carried over this day.':'')}
+ else{
+  const tot=dayTotal(r),gap=P.goal*60000-tot;
+  $('dayInfo').textContent=`${dn}: ${hm(r.f/60000)} focus, ${hm(r.b/60000)} breaks${r.s?`, ${plural(r.s,'full session')}`:''}. `+(gap<=0?'Goal met.':`${hm(gap/60000)} short of the goal.`)+(P.countBreaks&&r.b>0?' Breaks are counted as focus time.':'');
+ }
+}
+
+// ---------- profile actions ----------
+let formMode='';
+function msg(t){$('pMsg').textContent=t}
+function switchTo(id){
+ tick(Date.now());saveP();
+ prof.active=id;LS.set('ft.profiles',prof);loadP();editing=-1;
+ fresh();fill();drawProgress();draw();
+}
+function openForm(mode){formMode=mode;$('pView').hidden=true;$('pForm').hidden=false;
+ $('pName').value=mode==='rename'?prof.list.find(x=>x.id===prof.active).name:'';$('pName').focus()}
+function closeForm(){$('pForm').hidden=true;$('pView').hidden=false}
+$('pSel').addEventListener('change',()=>{switchTo($('pSel').value);msg('')});
+$('pNew').addEventListener('click',()=>openForm('new'));
+$('pRen').addEventListener('click',()=>openForm('rename'));
+$('pCancel').addEventListener('click',closeForm);
+$('pName').addEventListener('keydown',e=>{if(e.key==='Enter')$('pOk').click();if(e.key==='Escape')closeForm()});
+$('pOk').addEventListener('click',()=>{
+ const name=$('pName').value.trim().slice(0,30);if(!name){$('pName').focus();return}
+ if(formMode==='new'){const id=uid();LS.set('ft.p.'+id,{...blankP(),cfg:{...cfg}});prof.list.push({id,name});closeForm();switchTo(id);msg(`Created ${name}. Your settings were copied over.`)}
+ else{prof.list.find(x=>x.id===prof.active).name=name;LS.set('ft.profiles',prof);closeForm();drawProgress();msg('')}
+});
+$('pExp').addEventListener('click',()=>{
+ tick(Date.now());saveP();
+ const pr=prof.list.find(x=>x.id===prof.active);
+ const blob=new Blob([JSON.stringify({app:'focus-timer',v:1,name:pr.name,exported:new Date().toISOString(),data:P},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`focus-timer-${pr.name.replace(/[^\w-]+/g,'_')}-${keyOf(new Date())}.json`;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ msg('Exported. Import that file on another device to carry your progress over.');
+});
+$('pImp').addEventListener('change',async()=>{
+ const f=$('pImp').files[0];$('pImp').value='';if(!f)return;
+ try{
+  const j=JSON.parse(await f.text());if(j.app!=='focus-timer'||!j.data||typeof j.data.days!=='object')throw 0;
+  let n=0;
+  // merge: keep the larger value for each day, so importing the same file twice does no harm
+  for(const[k,v]of Object.entries(j.data.days)){if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v)continue;const r=dayRec(k);
+   r.f=Math.max(r.f,+v.f||0);r.b=Math.max(r.b,+v.b||0);r.s=Math.max(r.s,+v.s||0);n++}
+  if(!P.recent.length&&Array.isArray(j.data.recent))P.recent=j.data.recent.filter(r=>r&&KEYS.every(k=>typeof r[k]==='number')).slice(0,3).map(r=>({...r,name:String(r.name||'').slice(0,24)}));
+  saveP();fill();drawProgress();msg(`Imported ${plural(n,'day')} into this profile.`);
+ }catch(e){msg('That file is not a focus timer export.')}
+});
+$('goal').addEventListener('change',()=>{let v=Math.round(+$('goal').value/15)*15;if(!v)v=P.goal;P.goal=Math.min(720,Math.max(15,v));saveP();drawProgress();draw()});
+document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();P.goal=Math.min(720,Math.max(15,P.goal+ +b.dataset.g));saveP();drawProgress();draw()}));
+$('cntBrk').addEventListener('change',()=>{P.countBreaks=$('cntBrk').checked;saveP();drawProgress();draw()});
+$('cPrev').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);drawProgress()});
+$('cNext').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);drawProgress()});
+$('cGrid').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||b.disabled)return;selDay=b.dataset.d;drawProgress();$('cGrid').querySelector(`[data-d="${selDay}"]`)?.focus()});
+
+// ---------- timer and settings actions ----------
 $('go').addEventListener('click',()=>{
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
- if(st.done){fresh();}
- if(st.run){st.left=st.endAt-Date.now();st.run=false}else{st.endAt=Date.now()+st.left;st.run=true;st.started=true}
+ const now=Date.now();
+ if(st.done)fresh();
+ if(st.run){tick(now);st.left=st.endAt-now;st.run=false;saveP()}
+ else{if(!st.started)remember();st.endAt=now+st.left;st.mark=now;st.run=true;st.started=true}
  draw();
 });
 $('skip').addEventListener('click',()=>{
- if(st.done)return;
- if(st.idx>=st.blocks.length-1){st.run=false;st.done=true;st.left=0;draw();return}
+ if(st.done)return;const now=Date.now();tick(now);if(st.done){draw();return}
+ if(st.idx>=st.blocks.length-1){finish();draw();return}
+ if(!st.started)remember();
  st.idx++;const b=st.blocks[st.idx];st.left=b.m*60000;st.started=true;
- if(st.run)st.endAt=Date.now()+st.left;draw();
+ if(st.run){st.endAt=now+st.left;st.mark=now}
+ draw();
 });
-$('reset').addEventListener('click',()=>{fresh();draw()});
+$('reset').addEventListener('click',()=>{tick(Date.now());saveP();fresh();draw();drawProgress()});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[b.dataset.p];KEYS.forEach(k=>cfg[k]=p[k]);changed()});
-document.querySelectorAll('.num button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const k=b.dataset.s,[lo,hi]=LIM[k];cfg[k]=Math.min(hi,Math.max(lo,+cfg[k]+ +b.dataset.d));changed()}));
+$('recent').addEventListener('click',e=>{
+ const a=e.target.closest('[data-r]'),ed=e.target.closest('[data-re]'),sv=e.target.closest('[data-rs]');
+ if(a){const r=P.recent[a.dataset.r];KEYS.forEach(k=>cfg[k]=r[k]);changed()}
+ else if(ed){editing=+ed.dataset.re;fillRecent()}
+ else if(sv){P.recent[editing].name=$('rcName').value.trim().slice(0,24);editing=-1;saveP();fillRecent()}
+});
+$('recent').addEventListener('keydown',e=>{if(e.target.id!=='rcName')return;if(e.key==='Enter')$('recent').querySelector('[data-rs]').click();if(e.key==='Escape'){editing=-1;fillRecent()}});
+document.querySelectorAll('.num button[data-s]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const k=b.dataset.s,[lo,hi]=LIM[k];cfg[k]=Math.min(hi,Math.max(lo,+cfg[k]+ +b.dataset.d));changed()}));
 KEYS.forEach(k=>$(k).addEventListener('change',()=>{const[lo,hi]=LIM[k];let v=parseFloat($(k).value);if(isNaN(v))v=cfg[k];cfg[k]=Math.min(hi,Math.max(lo,k==='hours'?Math.round(v*2)/2:Math.round(v)));changed()}));
 $('auto').addEventListener('change',()=>{cfg.auto=$('auto').checked;save();draw()});
 $('chime').addEventListener('change',()=>{cfg.chime=$('chime').checked;save()});
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();$('go').click()}});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON|SELECT/.test(e.target.tagName)){e.preventDefault();$('go').click()}});
+addEventListener('pagehide',()=>{tick(Date.now());saveP()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){tick(Date.now());saveP()}});
+// another tab changed the profile list
+addEventListener('storage',e=>{if(e.key==='ft.profiles'){const p=LS.get('ft.profiles',null);if(p&&p.list?.length){prof.list=p.list;drawProgress()}}});
 
 function start(d){
  fresh();
  if(d&&d.st&&d.st.blocks&&d.st.blocks.length){st=d.st;pending=!!d.pending}
- fill();draw();setInterval(draw,250);
+ fill();drawProgress();draw();setInterval(draw,250);
  window.claude?.hot?.snapshot?.(()=>({st,pending}));
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
