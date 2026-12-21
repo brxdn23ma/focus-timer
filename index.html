@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Focus timer</title>
+<meta name="claude:search" content="A focus timer that runs long focus blocks followed by short breaks, repeating for a session length you choose, such as three hours. You set the focus length, break length, an optional longer break every few rounds and the total session time, then start, pause or skip. A large ring counts down the current block and a timeline below shows every block in the session. Similar to a Pomodoro timer or deep work timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--focus:light-dark(#1f3a5f,#0f1d30);--rest:light-dark(#ffd8c2,#3a2219);--long:light-dark(#ffb59a,#4a2618);
+--accent:#ff6a3d;--paper:light-dark(#ffffff,#141414);--ink:light-dark(#141414,#f3f1ee);--soft:light-dark(#f1f0ee,#1f1f1f);--line:light-dark(#dedcd8,#333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+#hero{background:var(--focus);color:#fff;transition:background .6s}
+#hero.rest{background:var(--rest);color:light-dark(#2a1408,#ffe9de)}
+#hero.long{background:var(--long);color:light-dark(#2a1408,#ffe9de)}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font:600 clamp(28px,4vw,40px)/1.05 Outfit,sans-serif;margin:0}
+#sum{opacity:.8;font-size:15px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:clamp(16px,3vw,32px)}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.dial{position:relative;width:min(100%,440px);aspect-ratio:1;margin:0 auto}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial circle{fill:none;stroke-width:14}
+#track{stroke:currentColor;opacity:.15}
+#arc{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.read{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+#phase{font:600 18px Outfit,sans-serif}
+#time{font:200 clamp(64px,13vw,120px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#round{opacity:.8;font-size:15px}
+.side h2{font:400 clamp(22px,3vw,30px)/1.15 Outfit,sans-serif;margin:0 0 6px}
+#next{opacity:.8;margin:0 0 20px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#go{background:var(--accent);border-color:var(--accent);color:#fff;min-width:140px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:28px}
+.stats b{display:block;font:400 30px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.stats span{font-size:14px;opacity:.8}
+#tl{display:flex;gap:3px;height:34px;margin-top:clamp(20px,3vw,36px);border-radius:8px;overflow:hidden}
+#tl div{position:relative;background:rgba(255,255,255,.18);overflow:hidden}
+#hero.rest #tl div,#hero.long #tl div{background:rgba(0,0,0,.1)}
+#tl div.f{background:rgba(255,255,255,.32)}
+#hero.rest #tl div.f,#hero.long #tl div.f{background:rgba(0,0,0,.22)}
+#tl i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+#tl div.now{outline:2px solid currentColor;outline-offset:-2px}
+.tlk{display:flex;justify-content:space-between;font-size:13px;opacity:.8;margin-top:6px}
+#set h2{font:600 26px/1.1 Outfit,sans-serif;margin:0 0 4px}
+#set p.note{margin:0 0 20px;color:light-dark(#555,#aaa)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.presets button{border:2px solid var(--line);font-weight:500;min-height:44px;padding:0 16px}
+.presets button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label.f{display:block;background:var(--soft);border-radius:14px;padding:14px 16px}
+label.f span{display:block;font-size:14px;color:light-dark(#555,#aaa)}
+.num{display:flex;align-items:center;gap:8px;margin-top:6px}
+.num input{width:100%;font:400 30px Outfit,sans-serif;border:0;background:transparent;color:var(--ink);padding:0}
+.num em{font-style:normal;color:light-dark(#555,#aaa);font-size:15px}
+.num button{min-height:44px;width:44px;padding:0;border:2px solid var(--line);font-size:20px;flex:none}
+.opts{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px}
+.opts label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.opts input{width:22px;height:22px;accent-color:var(--accent)}
+#pend{color:var(--accent);font-weight:600;min-height:1.5em;margin-top:12px}
+@media(prefers-reduced-motion:reduce){#hero,#arc{transition:none}}
+</style>
+</head>
+<body>
+<section class="band" id="hero">
+ <div class="wrap">
+  <header><h1>Focus timer</h1><div id="sum"></div></header>
+  <div class="stage">
+   <div class="dial">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle id="track" cx="100" cy="100" r="90"/><circle id="arc" cx="100" cy="100" r="90"/></svg>
+    <div class="read"><div id="phase">Focus</div><div id="time" role="timer" aria-live="off">50:00</div><div id="round"></div></div>
+   </div>
+   <div class="side">
+    <h2 id="msg">Ready when you are</h2>
+    <p id="next"></p>
+    <div class="btns">
+     <button id="go">Start</button>
+     <button id="skip">Skip</button>
+     <button id="reset">Reset</button>
+    </div>
+    <div class="stats">
+     <div><b id="sFocus">0:00</b><span>focused so far</span></div>
+     <div><b id="sLeft">0:00</b><span>left in session</span></div>
+     <div><b id="sEnd">–</b><span>finishes at</span></div>
+    </div>
+   </div>
+  </div>
+  <div id="tl" aria-label="Session timeline"></div>
+  <div class="tlk"><span>Start</span><span id="tlEnd"></span></div>
+ </div>
+</section>
+
+<section class="band" id="set">
+ <div class="wrap">
+  <h2>Your rhythm</h2>
+  <p class="note">Pick a preset or set your own. Settings are saved in this browser.</p>
+  <div class="presets" id="presets"></div>
+  <div class="grid">
+   <label class="f"><span>Focus block</span><div class="num"><button data-s="focus" data-d="-5" aria-label="Less focus">−</button><input id="focus" type="number" min="5" max="180" inputmode="numeric"><em>min</em><button data-s="focus" data-d="5" aria-label="More focus">+</button></div></label>
+   <label class="f"><span>Short break</span><div class="num"><button data-s="brk" data-d="-1" aria-label="Shorter break">−</button><input id="brk" type="number" min="1" max="60" inputmode="numeric"><em>min</em><button data-s="brk" data-d="1" aria-label="Longer break">+</button></div></label>
+   <label class="f"><span>Long break (0 for none)</span><div class="num"><button data-s="lng" data-d="-5" aria-label="Shorter long break">−</button><input id="lng" type="number" min="0" max="90" inputmode="numeric"><em>min</em><button data-s="lng" data-d="5" aria-label="Longer long break">+</button></div></label>
+   <label class="f"><span>Long break after every</span><div class="num"><button data-s="every" data-d="-1" aria-label="Fewer rounds">−</button><input id="every" type="number" min="1" max="12" inputmode="numeric"><em>rounds</em><button data-s="every" data-d="1" aria-label="More rounds">+</button></div></label>
+   <label class="f"><span>Total session</span><div class="num"><button data-s="hours" data-d="-0.5" aria-label="Shorter session">−</button><input id="hours" type="number" min="0.5" max="12" step="0.5" inputmode="decimal"><em>hours</em><button data-s="hours" data-d="0.5" aria-label="Longer session">+</button></div></label>
+  </div>
+  <div class="opts">
+   <label><input type="checkbox" id="auto"> Start the next block automatically</label>
+   <label><input type="checkbox" id="chime"> Chime when a block ends</label>
+  </div>
+  <div id="pend"></div>
+ </div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const PRESETS=[
+ {n:'Deep work 50/10',focus:50,brk:10,lng:20,every:3,hours:3},
+ {n:'Classic 25/5',focus:25,brk:5,lng:15,every:4,hours:2},
+ {n:'Long haul 90/15',focus:90,brk:15,lng:0,every:4,hours:4},
+ {n:'Steady 45/10',focus:45,brk:10,lng:0,every:4,hours:3}];
+const KEYS=['focus','brk','lng','every','hours'];
+const LIM={focus:[5,180],brk:[1,60],lng:[0,90],every:[1,12],hours:[.5,12]};
+let cfg={...PRESETS[0],auto:true,chime:true};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('ft.cfg')||'{}'))}catch(e){}
+let st={blocks:[],idx:0,run:false,endAt:0,left:0,started:false,done:false};
+let pending=false,actx=null;
+
+function plan(c){
+ const out=[],total=Math.round(c.hours*60);let t=0,r=0;
+ while(t<total){
+  const f=Math.min(c.focus,total-t);out.push({k:'focus',m:f,r:++r});t+=f;
+  if(t>=total)break;
+  const isLong=c.lng>0&&r%c.every===0;const b=Math.min(isLong?c.lng:c.brk,total-t);
+  if(total-t-b<5)break; // don't end on a break
+  out.push({k:isLong?'long':'rest',m:b,r});t+=b;
+ }
+ return out;
+}
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const hm=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?(m?`${h} h ${m} min`:`${h} h`):`${m} min`};
+const clock=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const NAME={focus:'Focus',rest:'Short break',long:'Long break'};
+
+function fresh(){st={blocks:plan(cfg),idx:0,run:false,endAt:0,left:0,started:false,done:false};st.left=st.blocks[0].m*60000;pending=false}
+function curLeft(){return st.run?st.endAt-Date.now():st.left}
+
+function chime(k){
+ if(!cfg.chime||!actx)return;
+ try{const notes=k==='focus'?[523,659,784]:[784,659,523];
+  notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+i*.22;
+   o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.9);
+   o.connect(g).connect(actx.destination);o.start(t);o.stop(t+1)})}catch(e){}
+}
+
+function advance(now){
+ // move past finished blocks, carrying over time if the tab slept
+ while(st.run&&st.endAt<=now){
+  if(st.idx>=st.blocks.length-1){st.run=false;st.done=true;st.left=0;chime('rest');break}
+  const over=now-st.endAt;st.idx++;const b=st.blocks[st.idx];chime(b.k);
+  if(cfg.auto){st.endAt=st.endAt+b.m*60000}else{st.run=false;st.left=b.m*60000;break}
+  if(over<0)break;
+ }
+}
+
+function draw(){
+ const now=Date.now();advance(now);
+ const B=st.blocks,b=B[st.idx],left=curLeft(),dur=b.m*60000;
+ const hero=$('hero');hero.className='band'+(st.done?'':b.k==='focus'?'':b.k==='long'?' long':' rest');
+ $('phase').textContent=st.done?'Session complete':NAME[b.k];
+ $('time').textContent=mmss(left);
+ const rounds=B.filter(x=>x.k==='focus').length;
+ $('round').textContent=st.done?`${rounds} focus rounds`:`Round ${b.r} of ${rounds}`;
+ const C=2*Math.PI*90,arc=$('arc');arc.style.strokeDasharray=C;arc.style.strokeDashoffset=C*(1-(st.done?1:Math.min(1,(dur-left)/dur)));
+ $('go').textContent=st.done?'Start again':st.run?'Pause':st.started?'Resume':'Start';
+ $('skip').disabled=st.done;
+ const nx=B[st.idx+1];
+ $('msg').textContent=st.done?'Nice work. That is the whole session.':!st.started?'Ready when you are':!st.run?'Paused':b.k==='focus'?'Heads down':b.k==='long'?'Step away for a proper rest':'Stand up, stretch, look far away';
+ $('next').textContent=st.done?'':nx?`Next: ${NAME[nx.k].toLowerCase()}, ${nx.m} min`:'This is the last block';
+ // stats
+ let foc=0,rest=0;B.forEach((x,i)=>{const ms=x.m*60000;if(i<st.idx){if(x.k==='focus')foc+=ms}else if(i===st.idx){if(x.k==='focus')foc+=ms-left;rest+=left}else rest+=ms});
+ if(st.done)rest=0;
+ $('sFocus').textContent=hm(foc/60000);$('sLeft').textContent=hm(rest/60000);
+ $('sEnd').textContent=st.done?'Done':clock(new Date(now+rest));
+ // timeline
+ const tot=B.reduce((a,x)=>a+x.m,0),tl=$('tl');
+ if(tl.children.length!==B.length){tl.innerHTML=B.map((x,i)=>`<div class="${x.k==='focus'?'f':''}" style="flex:${x.m} 1 0" title="${NAME[x.k]}, ${x.m} min"><i></i></div>`).join('')}
+ [...tl.children].forEach((d,i)=>{const p=st.done||i<st.idx?100:i>st.idx?0:Math.min(100,(dur-left)/dur*100);d.firstChild.style.width=p+'%';d.classList.toggle('now',i===st.idx&&!st.done)});
+ $('tlEnd').textContent=hm(tot);
+ $('sum').textContent=`${cfg.focus} min focus · ${cfg.brk} min break${cfg.lng?` · ${cfg.lng} min long break every ${cfg.every}`:''} · ${cfg.hours} h`;
+ document.title=st.started&&!st.done?`${mmss(left)} ${NAME[b.k]}`:'Focus timer';
+ $('pend').textContent=pending?'New settings will apply when you press Reset.':'';
+}
+
+function fill(){KEYS.forEach(k=>$(k).value=cfg[k]);$('auto').checked=cfg.auto;$('chime').checked=cfg.chime;
+ $('presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}" class="${KEYS.every(k=>p[k]===cfg[k])?'on':''}">${p.n}, ${p.hours} h</button>`).join('')}
+function save(){try{localStorage.setItem('ft.cfg',JSON.stringify(cfg))}catch(e){}}
+function changed(){save();fill();if(st.started&&!st.done)pending=true;else fresh();draw()}
+
+$('go').addEventListener('click',()=>{
+ try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+ if(st.done){fresh();}
+ if(st.run){st.left=st.endAt-Date.now();st.run=false}else{st.endAt=Date.now()+st.left;st.run=true;st.started=true}
+ draw();
+});
+$('skip').addEventListener('click',()=>{
+ if(st.done)return;
+ if(st.idx>=st.blocks.length-1){st.run=false;st.done=true;st.left=0;draw();return}
+ st.idx++;const b=st.blocks[st.idx];st.left=b.m*60000;st.started=true;
+ if(st.run)st.endAt=Date.now()+st.left;draw();
+});
+$('reset').addEventListener('click',()=>{fresh();draw()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[b.dataset.p];KEYS.forEach(k=>cfg[k]=p[k]);changed()});
+document.querySelectorAll('.num button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const k=b.dataset.s,[lo,hi]=LIM[k];cfg[k]=Math.min(hi,Math.max(lo,+cfg[k]+ +b.dataset.d));changed()}));
+KEYS.forEach(k=>$(k).addEventListener('change',()=>{const[lo,hi]=LIM[k];let v=parseFloat($(k).value);if(isNaN(v))v=cfg[k];cfg[k]=Math.min(hi,Math.max(lo,k==='hours'?Math.round(v*2)/2:Math.round(v)));changed()}));
+$('auto').addEventListener('change',()=>{cfg.auto=$('auto').checked;save();draw()});
+$('chime').addEventListener('change',()=>{cfg.chime=$('chime').checked;save()});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();$('go').click()}});
+
+function start(d){
+ fresh();
+ if(d&&d.st&&d.st.blocks&&d.st.blocks.length){st=d.st;pending=!!d.pending}
+ fill();draw();setInterval(draw,250);
+ window.claude?.hot?.snapshot?.(()=>({st,pending}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
