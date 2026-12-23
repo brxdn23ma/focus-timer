@@ -1,4 +1,4 @@
-# Focus timer
+# Focus Timer
 
 A focus / break interval timer. Pick a focus length, a short break, an optional long break every few rounds, and the total number of focus hours you want, and it runs the cycles for you.
 
