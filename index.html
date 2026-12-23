@@ -96,6 +96,7 @@ label.f span{display:block;font-size:14px;color:var(--mute)}
 .opts{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px}
 .opts label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .opts input{width:22px;height:22px;accent-color:var(--accent)}
+.opts select{font:500 16px Inter,sans-serif;min-height:40px;border:2px solid var(--line);border-radius:999px;padding:0 12px;background:var(--paper);color:var(--ink)}
 #pend{color:var(--accent);font-weight:600;min-height:1.5em;margin-top:12px}
 /* progress */
 #progress{background:var(--soft)}
@@ -210,7 +211,8 @@ label.f span{display:block;font-size:14px;color:var(--mute)}
     <div class="goalbox">
      <label class="f" style="padding:0;background:none"><span>Daily focus goal (a "goal day" is a day you reach it)</span>
       <div class="num"><button data-g="-15" aria-label="Lower goal">−</button><input id="goal" type="number" min="15" max="720" step="15" inputmode="numeric"><em>min</em><button data-g="15" aria-label="Raise goal">+</button></div></label>
-     <div class="opts"><label><input type="checkbox" id="cntBrk"> Count short and long breaks as focus time</label></div>
+     <div class="opts"><label><input type="checkbox" id="cntBrk"> Count short and long breaks as focus time</label>
+      <label>New day starts at <select id="dayStart"><option value="0">12 AM</option><option value="1">1 AM</option><option value="2">2 AM</option><option value="3">3 AM</option><option value="4">4 AM</option><option value="5">5 AM</option><option value="6">6 AM</option></select></label></div>
      <p id="kudos" hidden></p>
     </div>
    </div>
@@ -277,7 +279,7 @@ const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 // ---------- profiles (guest mode, stored in this browser) ----------
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const blankP=()=>({cfg:{...DEF},recent:[],days:{},goal:120,countBreaks:false});
+const blankP=()=>({cfg:{...DEF},recent:[],days:{},goal:120,countBreaks:false,dayStart:3});
 let prof=LS.get('ft.profiles',null);
 if(!prof||!Array.isArray(prof.list)||!prof.list.length){
  const id=uid(),p=blankP(),old=LS.get('ft.cfg',null);
@@ -303,8 +305,11 @@ loadP();
 // ---------- progress log ----------
 function dayRec(k){return P.days[k]||(P.days[k]={f:0,b:0,s:0})}
 // credit time from a to b (ms timestamps) to focus or break, split at midnight
+// a "day" runs from dayStart (default 3 AM) to dayStart the next morning, so late-night sessions count for the evening before
+const OFF=()=>(+P.dayStart||0)*3600000;
+const dayKey=(t=Date.now())=>keyOf(new Date(t-OFF()));
 function credit(a,b,kind){
- while(a<b){const d=new Date(a),e=Math.min(b,addDays(d,1).getTime());dayRec(keyOf(d))[kind==='focus'?'f':'b']+=e-a;a=e}
+ while(a<b){const d=new Date(a-OFF()),e=Math.min(b,addDays(d,1).getTime()+OFF());dayRec(keyOf(d))[kind==='focus'?'f':'b']+=e-a;a=e}
  dirty=true;
 }
 const dayTotal=r=>r?r.f+(P.countBreaks?r.b:0):0;
@@ -312,7 +317,7 @@ const isGoal=r=>!!r&&dayTotal(r)>=P.goal*60000;
 
 // streaks: a run of goal days where you never miss 2 days in a row. Missed days don't add to the length.
 function streaks(){
- const today=keyOf(new Date()),grace=new Set();
+ const today=dayKey(),grace=new Set();
  const ks=Object.keys(P.days).filter(k=>isGoal(P.days[k])).sort();
  const res={cur:0,curStart:null,best:0,bestStart:null,bestEnd:null,missedYesterday:false,todayDone:isGoal(P.days[today]),grace,goalDays:ks};
  if(!ks.length)return res;
@@ -353,7 +358,7 @@ function chime(k){
    o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.9);
    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+1)})}catch(e){}
 }
-function finish(){st.run=false;st.done=true;st.left=0;dayRec(keyOf(new Date())).s++;dirty=true;saveP();drawProgress()}
+function finish(){st.run=false;st.done=true;st.left=0;dayRec(dayKey()).s++;dirty=true;saveP();drawProgress()}
 
 // log elapsed time up to now, and move past finished blocks (also if the tab slept)
 function tick(now){
@@ -367,7 +372,7 @@ function tick(now){
  }
 }
 
-let lastDay=keyOf(new Date()),lastProg=0;
+let lastDay=dayKey(),lastProg=0;
 function draw(){
  const now=Date.now();tick(now);
  if(dirty&&now-lastSave>5000)saveP();
@@ -387,7 +392,7 @@ function draw(){
  if(st.done)rest=0;
  $('sFocus').textContent=hm((st.sf||0)/60000);$('sLeft').textContent=hm(rest/60000);
  $('sEnd').textContent=st.done?'Done':clock(new Date(now+rest));
- const tk=keyOf(new Date(now)),tr=P.days[tk];
+ const tk=dayKey(now),tr=P.days[tk];
  drawGoal(now,tr,left);
  const tot=B.reduce((a,x)=>a+x.m,0),tl=$('tl');
  if(tl.children.length!==B.length){tl.innerHTML=B.map(x=>`<div class="${x.k==='focus'?'f':''}" style="flex:${x.m} 1 0" title="${NAME[x.k]}, ${x.m} min"><i></i></div>`).join('')}
@@ -467,14 +472,15 @@ function fill(){KEYS.forEach(k=>$(k).value=cfg[k]);$('auto').checked=cfg.auto;$(
 function changed(){save();fill();if(st.started&&!st.done)pending=true;else fresh();draw()}
 
 // ---------- progress panel ----------
-let calMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selDay=keyOf(new Date());
+let selDay=dayKey(),calMonth=new Date(fromKey(selDay).getFullYear(),fromKey(selDay).getMonth(),1);
 function drawProgress(){
  lastProg=Date.now();
  const pr=prof.list.find(x=>x.id===prof.active);
  $('who').textContent=pr.name;
  $('pSel').innerHTML=prof.list.map(x=>`<option value="${esc(x.id)}" ${x.id===prof.active?'selected':''}>${esc(x.name)}</option>`).join('');
  $('goal').value=P.goal;$('cntBrk').checked=P.countBreaks;
- const s=streaks(),today=keyOf(new Date()),now=new Date();
+ const s=streaks(),today=dayKey(),now=fromKey(today);
+ $('dayStart').value=P.dayStart;
  $('tCurI').textContent=s.cur?'🔥':'';$('tBestI').textContent=s.best?'🏆':'';
  $('tCur').textContent=s.cur;$('tCurD').textContent=s.cur?`goal days since ${short(s.curStart)}`:'goal days';
  $('tBest').textContent=s.best;$('tBestD').textContent=s.best?(s.bestStart===s.bestEnd?short(s.bestStart):`${short(s.bestStart)} to ${short(s.bestEnd)}`):'goal days';
@@ -556,6 +562,7 @@ $('pImp').addEventListener('change',async()=>{
 });
 $('goal').addEventListener('change',()=>{let v=Math.round(+$('goal').value/15)*15;if(!v)v=P.goal;P.goal=Math.min(720,Math.max(15,v));saveP();drawProgress();draw()});
 document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();P.goal=Math.min(720,Math.max(15,P.goal+ +b.dataset.g));saveP();drawProgress();draw()}));
+$('dayStart').addEventListener('change',()=>{P.dayStart=+$('dayStart').value;saveP();selDay=dayKey();lastDay=selDay;drawProgress();draw()});
 $('cntBrk').addEventListener('change',()=>{P.countBreaks=$('cntBrk').checked;saveP();drawProgress();draw()});
 $('cPrev').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);drawProgress()});
 $('cNext').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);drawProgress()});
