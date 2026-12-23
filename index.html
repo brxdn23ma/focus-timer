@@ -10,7 +10,7 @@
 <style>
 :root{color-scheme:light dark;
 --focus:light-dark(#1f3a5f,#0f1d30);--rest:light-dark(#ffd8c2,#3a2219);--long:light-dark(#ffb59a,#4a2618);
---accent:#ff6a3d;--accent-soft:light-dark(#ffe1d6,#4a2618);--paper:light-dark(#ffffff,#141414);--ink:light-dark(#141414,#f3f1ee);--soft:light-dark(#f1f0ee,#1f1f1f);--line:light-dark(#dedcd8,#333);--mute:light-dark(#555,#aaa)}
+--a1:#ff6a3d;--a2:#ffa94d;--a3:#ffb48f;--accent:var(--a1);--accent-soft:light-dark(color-mix(in srgb,var(--a1) 18%,#fff),color-mix(in srgb,var(--a1) 30%,#141414));--tint:var(--soft);--paper:light-dark(#ffffff,#141414);--ink:light-dark(#141414,#f3f1ee);--soft:light-dark(#f1f0ee,#1f1f1f);--line:light-dark(#dedcd8,#333);--mute:light-dark(#555,#aaa)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -18,10 +18,42 @@ body{background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,san
 [hidden]{display:none!important}
 .band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-#hero{--glass:rgba(255,255,255,.08);--glass-line:rgba(255,255,255,.16);--trough:rgba(255,255,255,.16);background-color:var(--focus);background-image:radial-gradient(900px 520px at 12% -10%,rgba(255,255,255,.10),transparent 70%),radial-gradient(700px 500px at 100% 110%,rgba(255,106,61,.16),transparent 70%);color:#fff;transition:background-color .6s}
-#hero.rest{background-color:var(--rest);color:light-dark(#2a1408,#ffe9de)}
-#hero.long{background-color:var(--long);color:light-dark(#2a1408,#ffe9de)}
-#hero.rest,#hero.long{--glass:rgba(0,0,0,.05);--glass-line:rgba(0,0,0,.1);--trough:rgba(0,0,0,.1)}
+#hero{position:relative;overflow:hidden;isolation:isolate;--sky:linear-gradient(#1f3a5f,#0f1d30);--hero-ink:#fff;--glass:rgba(255,255,255,.08);--glass-line:rgba(255,255,255,.16);--trough:rgba(255,255,255,.16);--seg:rgba(255,255,255,.18);--segf:rgba(255,255,255,.28);background:var(--sky);color:var(--hero-ink)}
+#hero>.wrap{position:relative;z-index:2}
+#hero::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:color-mix(in srgb,var(--a3) 22%,transparent);opacity:0;transition:opacity .8s}
+#hero.rest::after,#hero.long::after{opacity:1}
+/* time-of-day scenes */
+:root[data-scene=morning]{--a1:#e0650a;--a2:#ffc233;--a3:#ffd59a;--tint:#fff4e2}
+:root[data-scene=afternoon]{--a1:#f0534f;--a2:#ffb35c;--a3:#ffc9a8;--tint:#eaf5ff}
+:root[data-scene=evening]{--a1:#ff4f81;--a2:#ffb26b;--a3:#ffb3c6;--tint:#fdeef2}
+:root[data-scene=night]{--a1:#7c6cff;--a2:#53d6ff;--a3:#b9b0ff;--paper:#0e1226;--soft:#1a2142;--line:#2c3563;--tint:#131938}
+[data-scene=morning] #hero{--sky:linear-gradient(180deg,#ffd08f 0%,#ffe6bd 45%,#fff6e3 100%);--hero-ink:#2b1a0a}
+[data-scene=afternoon] #hero{--sky:linear-gradient(180deg,#3a97e6 0%,#79c0f4 55%,#c9e8ff 100%);--hero-ink:#06223a}
+[data-scene=evening] #hero{--sky:linear-gradient(180deg,#2f1d5c 0%,#7b2f7f 45%,#d9577a 75%,#f8a170 100%)}
+[data-scene=night] #hero{--sky:linear-gradient(180deg,#060a1c 0%,#121b42 60%,#1f2b5e 100%);--hero-ink:#eef1ff}
+[data-scene=morning] #hero,[data-scene=afternoon] #hero{--glass:rgba(255,255,255,.5);--glass-line:rgba(255,255,255,.75);--trough:rgba(0,0,0,.1);--seg:rgba(0,0,0,.1);--segf:rgba(0,0,0,.16)}
+#scene{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:filter .8s}
+#hero.rest #scene,#hero.long #scene{filter:saturate(.8) brightness(1.05)}
+#scene .art{position:absolute;inset:0;width:100%;height:100%}
+#scene .land{position:absolute;left:0;bottom:0;width:100%;height:34%}
+.orb{position:absolute;border-radius:50%}
+.sun{right:7%;top:12%;width:clamp(130px,17vw,240px);aspect-ratio:1;background:radial-gradient(circle,#fffbe8 0 34%,#ffe08a 35% 48%,rgba(255,214,120,.45) 49%,rgba(255,214,120,0) 70%)}
+.sun::before{content:'';position:absolute;inset:-45%;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,120,.38) 0 6deg,transparent 6deg 22deg);-webkit-mask:radial-gradient(circle,transparent 30%,#000 34%,transparent 70%);mask:radial-gradient(circle,transparent 30%,#000 34%,transparent 70%);animation:spin 90s linear infinite}
+.noon{right:9%;top:5%;width:clamp(90px,10vw,150px);aspect-ratio:1;background:radial-gradient(circle,#fff 0 40%,#fff4c2 48%,rgba(255,244,194,0) 72%);box-shadow:0 0 120px 50px rgba(255,248,210,.55)}
+.dusk{left:50%;bottom:2%;translate:-50% 0;width:clamp(200px,24vw,340px);aspect-ratio:1;background:linear-gradient(#ffe29a,#ff8a5c 70%,#ff5f6d);box-shadow:0 0 140px 40px rgba(255,140,90,.45);-webkit-mask:linear-gradient(#000 0 58%,transparent 58% 62%,#000 62% 70%,transparent 70% 75%,#000 75% 81%,transparent 81% 87%,#000 87%);mask:linear-gradient(#000 0 58%,transparent 58% 62%,#000 62% 70%,transparent 70% 75%,#000 75% 81%,transparent 81% 87%,#000 87%)}
+.moon{left:46%;top:5%;width:clamp(70px,8vw,110px);aspect-ratio:1;box-shadow:inset -22px 10px 0 0 #f5f1dc;filter:drop-shadow(0 0 18px rgba(245,241,220,.55));transform:rotate(-20deg)}
+.cloud{position:absolute;left:0;fill:#fff;opacity:.5;animation:drift linear infinite}
+.bird{position:absolute;left:0;fill:none;stroke-width:2;stroke-linecap:round;animation:drift linear infinite}
+.tw{animation:tw 3s ease-in-out infinite}
+.shoot{position:absolute;top:12%;left:18%;width:160px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff);opacity:0;transform:rotate(18deg);animation:shoot 11s ease-in 3s infinite}
+@media(max-width:760px){.moon{left:auto;right:4%;top:12px;width:54px;box-shadow:inset -12px 5px 0 0 #f5f1dc}.noon{top:2%;right:4%}}
+@media(prefers-reduced-motion:reduce){.sun::before,.cloud,.bird,.tw,.shoot{animation:none}.shoot{display:none}}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes drift{from{transform:translateX(-20vw)}to{transform:translateX(110vw)}}
+@keyframes tw{50%{opacity:.25}}
+@keyframes shoot{0%{opacity:0;translate:0 0}2%{opacity:1}8%{opacity:0;translate:340px 110px}100%{opacity:0;translate:340px 110px}}
+#scn{font:600 14px Inter,sans-serif;padding:4px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);margin-left:12px;vertical-align:middle;white-space:nowrap}
+#progress{background:var(--tint)}
 header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 h1{font:600 clamp(28px,4vw,40px)/1.05 Outfit,sans-serif;margin:0}
 #sum{opacity:.8;font-size:15px}
@@ -29,7 +61,7 @@ h1{font:600 clamp(28px,4vw,40px)/1.05 Outfit,sans-serif;margin:0}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:clamp(16px,3vw,32px)}
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
 .dial{position:relative;width:min(100%,440px);aspect-ratio:1;margin:0 auto}
-.dial svg{width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 10px rgba(255,106,61,.35))}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--a1) 40%,transparent))}
 .dial circle{fill:none;stroke-width:14}
 #track{stroke:currentColor;opacity:.15}
 #arc{stroke:url(#ag);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
@@ -48,13 +80,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{
 .stats b{display:block;font:400 30px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
 .stats span{font-size:14px;opacity:.8}
 #tl{display:flex;gap:5px;height:40px;align-items:center;margin-top:clamp(20px,3vw,36px)}
-#tl div{position:relative;height:16px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;transition:box-shadow .3s}
-#hero.rest #tl div,#hero.long #tl div{background:rgba(0,0,0,.1)}
-#tl div.f{height:40px;border-radius:10px;background:rgba(255,255,255,.28)}
-#hero.rest #tl div.f,#hero.long #tl div.f{background:rgba(0,0,0,.22)}
-#tl i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff6a3d,#ffa94d);overflow:hidden}
-#tl div.sk{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.14) 6px 12px)}
-#tl div.now{box-shadow:0 0 0 2px currentColor,0 0 20px rgba(255,106,61,.55)}
+#tl div{position:relative;height:16px;border-radius:6px;background:var(--seg);overflow:hidden;transition:box-shadow .3s}
+#tl div.f{height:40px;border-radius:10px;background:var(--segf)}
+#tl i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--a1),var(--a2));overflow:hidden}
+#tl div.sk{background-image:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,currentColor 14%,transparent) 6px 12px)}
+#tl div.now{box-shadow:0 0 0 2px currentColor,0 0 20px color-mix(in srgb,var(--a1) 55%,transparent)}
 .live #tl div.now i::after,.bar.live .now::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-100%);animation:sh 2.2s ease-in-out infinite}
 @keyframes sh{to{transform:translateX(100%)}}
 /* today's goal card */
@@ -63,9 +93,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{
 .th span{font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
 .th b{font:400 34px/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
 .bar{position:relative;height:16px;border-radius:99px;background:var(--trough);margin:12px 0 10px;overflow:hidden}
-.bar .fill{position:absolute;left:0;top:0;bottom:0;display:flex;border-radius:99px;overflow:hidden;transition:width .6s ease;box-shadow:0 0 14px rgba(255,106,61,.45)}
-.bar .prev{background:#ffb48f;transition:flex-basis .6s ease}
-.bar .now{position:relative;flex:1;overflow:hidden;background:linear-gradient(90deg,#ff6a3d,#ffa94d)}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;display:flex;border-radius:99px;overflow:hidden;transition:width .6s ease;box-shadow:0 0 14px color-mix(in srgb,var(--a1) 45%,transparent)}
+.bar .prev{background:var(--a3);transition:flex-basis .6s ease}
+.bar .now{position:relative;flex:1;overflow:hidden;background:linear-gradient(90deg,var(--a1),var(--a2))}
 .bar.met .fill{box-shadow:0 0 18px rgba(255,200,60,.7)}
 .bar.met .prev,.bar.met .now{background:linear-gradient(90deg,#ffb347,#ffd84d)}
 .bar s{position:absolute;top:4px;bottom:4px;width:2px;border-radius:1px;background:currentColor;opacity:.25}
@@ -111,7 +141,7 @@ label.f span{display:block;font-size:14px;color:var(--mute)}
 .tile{position:relative;overflow:hidden}
 .tile em{position:absolute;right:14px;top:12px;font-style:normal;font-size:26px}
 .tile .mini{height:6px;border-radius:9px;background:var(--soft);margin-top:8px;overflow:hidden}
-.tile .mini i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ff6a3d,#ffa94d)}
+.tile .mini i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--a1),var(--a2))}
 .tile b{display:block;font:400 34px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
 .tile span{font-size:14px;color:var(--mute)}
 .tile small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
@@ -129,7 +159,7 @@ label.f span{display:block;font-size:14px;color:var(--mute)}
 .cg button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 .cg button i{position:absolute;left:0;right:0;bottom:0;background:var(--accent-soft)}
 .cg button span{position:relative}
-.cg button.q{background:linear-gradient(135deg,#ff6a3d,#ffa94d);color:#fff;box-shadow:0 2px 8px rgba(255,106,61,.3)}
+.cg button.q{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--a1) 30%,transparent)}
 .cg button.q i{display:none}
 .cg button.g{outline:2px dashed var(--accent);outline-offset:-3px}
 .cg button.today{box-shadow:inset 0 0 0 2px var(--ink)}
@@ -139,7 +169,7 @@ label.f span{display:block;font-size:14px;color:var(--mute)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--soft)}
-.legend .lq{background:linear-gradient(135deg,#ff6a3d,#ffa94d)}
+.legend .lq{background:linear-gradient(135deg,var(--a1),var(--a2))}
 .legend .lp{background:linear-gradient(to top,var(--accent-soft) 50%,var(--soft) 50%)}
 .legend .lg{outline:2px dashed var(--accent);outline-offset:-2px}
 #dayInfo{margin:12px 0 0;min-height:3em}
@@ -148,11 +178,12 @@ label.f span{display:block;font-size:14px;color:var(--mute)}
 </head>
 <body>
 <section class="band" id="hero">
+ <div id="scene" aria-hidden="true"></div>
  <div class="wrap">
-  <header><h1>Focus Timer</h1><div><a id="who" href="#progress"></a> <span id="sum"></span></div></header>
+  <header><h1>Focus Timer<span id="scn"></span></h1><div><a id="who" href="#progress"></a> <span id="sum"></span></div></header>
   <div class="stage">
    <div class="dial">
-    <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><circle id="track" cx="100" cy="100" r="90"/><circle id="arc" cx="100" cy="100" r="90"/></svg>
+    <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs><circle id="track" cx="100" cy="100" r="90"/><circle id="arc" cx="100" cy="100" r="90"/></svg>
     <div class="read"><div id="phase">Focus</div><div id="time" role="timer" aria-live="off">50:00</div><div id="round"></div></div>
    </div>
    <div class="side">
@@ -172,7 +203,7 @@ label.f span{display:block;font-size:14px;color:var(--mute)}
      <div class="th"><span>Today's goal</span><b id="gPct">0%</b></div>
      <div class="bar" id="gBar" role="progressbar" aria-label="Today's focus toward your daily goal" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="gFill"><i class="prev" id="gPrev"></i><i class="now"></i></div><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div>
      <div class="tf"><span id="gDone"></span><span id="gTo"></span></div>
-     <div class="tleg" id="gLeg" hidden><span><i style="background:#ffb48f"></i>Earlier today</span><span><i style="background:linear-gradient(90deg,#ff6a3d,#ffa94d)"></i>This session</span></div>
+     <div class="tleg" id="gLeg" hidden><span><i style="background:var(--a3)"></i>Earlier today</span><span><i style="background:linear-gradient(90deg,var(--a1),var(--a2))"></i>This session</span></div>
      <p id="gEta"></p>
     </div>
    </div>
@@ -245,6 +276,7 @@ label.f span{display:block;font-size:14px;color:var(--mute)}
   <div class="opts">
    <label><input type="checkbox" id="auto"> Start the next block automatically</label>
    <label><input type="checkbox" id="chime"> Chime when a block ends</label>
+   <label>Scene <select id="scene-sel"><option value="auto">Match the time of day</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Golden hour</option><option value="night">Night</option></select></label>
   </div>
   <div id="pend"></div>
  </div>
@@ -261,7 +293,7 @@ const PRESETS=[
  {n:'Steady 45/10',focus:45,brk:10,lng:0,every:4,hours:3}];
 const KEYS=['focus','brk','lng','every','hours'];
 const LIM={focus:[5,180],brk:[1,60],lng:[0,90],every:[1,12],hours:[.5,12]};
-const DEF={focus:50,brk:10,lng:20,every:3,hours:3,auto:true,chime:true};
+const DEF={focus:50,brk:10,lng:20,every:3,hours:3,auto:true,chime:true,scene:'auto'};
 
 // ---------- dates and text ----------
 const pad=n=>String(n).padStart(2,'0');
@@ -374,7 +406,7 @@ function tick(now){
 
 let lastDay=dayKey(),lastProg=0;
 function draw(){
- const now=Date.now();tick(now);
+ const now=Date.now();tick(now);applyScene();
  if(dirty&&now-lastSave>5000)saveP();
  const B=st.blocks,b=B[st.idx],left=curLeft(),dur=b.m*60000;
  const hero=$('hero');hero.className='band'+(st.done?'':b.k==='focus'?'':b.k==='long'?' long':' rest')+(st.run?' live':'');
@@ -386,7 +418,7 @@ function draw(){
  $('go').textContent=st.done?'Start again':st.run?'Pause':st.started?'Resume':'Start';
  $('skip').disabled=st.done;
  const nx=B[st.idx+1];
- $('msg').textContent=st.done?'Nice work. That is the whole session.':!st.started?'Ready when you are':!st.run?'Paused':b.k==='focus'?'Heads down':b.k==='long'?'Step away for a proper rest':'Stand up, stretch, look far away';
+ $('msg').textContent=st.done?'Nice work. That is the whole session.':!st.started?SC[scene].ready:!st.run?'Paused':b.k==='focus'?'Heads down':b.k==='long'?'Step away for a proper rest':'Stand up, stretch, look far away';
  $('next').textContent=st.done?'':nx?`Next: ${NAME[nx.k].toLowerCase()}, ${nx.m} min`:'This is the last block';
  let foc=0,rest=0;B.forEach((x,i)=>{const ms=x.m*60000;if(i<st.idx){if(x.k==='focus')foc+=ms}else if(i===st.idx){if(x.k==='focus')foc+=ms-left;rest+=left}else rest+=ms});
  if(st.done)rest=0;
@@ -438,7 +470,7 @@ function drawGoal(now,tr,left){
 }
 function confetti(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const c=$('confetti'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#ff6a3d','#ffa94d','#ffd84d','#ffffff','#7cc4ff'];
+ const c=$('confetti'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,cs=getComputedStyle(document.documentElement),cols=[cs.getPropertyValue('--a1'),cs.getPropertyValue('--a2'),cs.getPropertyValue('--a3'),'#ffd84d','#ffffff'];
  c.hidden=false;
  const ps=Array.from({length:140},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,s:Math.random()*7+4,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*cols.length|0]}));
  const t0=performance.now();
@@ -447,6 +479,38 @@ function confetti(){
   x.globalAlpha=1-k*k;
   ps.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
   requestAnimationFrame(f)})(t0);
+}
+
+// ---------- time-of-day scenes ----------
+const SC={
+ morning:{label:'☀️ Morning',ready:'Morning lock-in. Ready when you are'},
+ afternoon:{label:'🌤️ Afternoon',ready:'Afternoon push. Ready when you are'},
+ evening:{label:'🌇 Golden hour',ready:'Golden hour. One more good block?'},
+ night:{label:'🌙 Night',ready:'Night owl mode. Ready when you are'}};
+const sceneAt=h=>h>=5&&h<12?'morning':h>=12&&h<17?'afternoon':h>=17&&h<19?'evening':'night';
+// small seeded random so the stars stay in the same place
+const rnd=(seed=>()=>(seed=(seed*16807)%2147483647)/2147483647)(7);
+const LAND={
+ soft:['M0 210 C180 140 360 165 520 195 S860 130 1040 175 S1320 145 1440 165 V320 H0Z','M0 255 C200 205 400 235 600 245 S980 195 1180 230 S1380 215 1440 225 V320 H0Z','M0 295 C240 265 480 285 720 290 S1200 265 1440 280 V320 H0Z'],
+ peaks:['M0 200 L120 140 L230 190 L360 110 L480 185 L600 130 L740 200 L880 120 L1010 190 L1150 135 L1290 195 L1440 150 V320 H0Z','M0 250 L150 200 L290 240 L420 185 L560 245 L700 195 L860 250 L1000 200 L1140 245 L1300 205 L1440 235 V320 H0Z','M0 290 C240 270 480 285 720 288 S1200 268 1440 282 V320 H0Z']};
+const land=(d,cols)=>`<svg class="land" viewBox="0 0 1440 320" preserveAspectRatio="none">${d.map((p,i)=>`<path d="${p}" fill="${cols[i]}"/>`).join('')}</svg>`;
+const cloudP='M30 70a25 25 0 0 1 10-48a35 35 0 0 1 65-8a28 28 0 0 1 50 18a22 22 0 0 1 15 38Z';
+const cloud=(top,w,dur,delay)=>`<svg class="cloud" viewBox="0 0 180 75" style="top:${top}%;width:${w}px;animation-duration:${dur}s;animation-delay:-${delay}s"><path d="${cloudP}"/></svg>`;
+const birds=(top,dur,delay,col)=>`<svg class="bird" viewBox="0 0 70 24" style="top:${top}%;width:70px;stroke:${col};animation-duration:${dur}s;animation-delay:-${delay}s"><path d="M2 10q6-7 12 0q6-7 12 0M34 18q5-6 10 0q5-6 10 0M46 6q4-5 8 0q4-5 8 0"/></svg>`;
+function sceneHTML(n){
+ if(n==='morning')return `<div class="orb sun"></div>${birds(26,70,10,'rgba(80,50,20,.5)')}${birds(40,95,60,'rgba(80,50,20,.35)')}${land(LAND.soft,['rgba(205,226,170,.7)','rgba(170,207,140,.7)','rgba(140,190,120,.75)'])}`;
+ if(n==='afternoon')return `<div class="orb noon"></div>${cloud(8,220,120,20)}${cloud(22,150,90,60)}${cloud(14,280,160,110)}${cloud(34,120,80,30)}${land(LAND.soft,['rgba(170,214,245,.8)','rgba(140,198,238,.8)','rgba(120,185,232,.85)'])}`;
+ if(n==='evening')return `<div class="orb dusk"></div>${birds(30,80,25,'rgba(40,10,50,.55)')}${land(LAND.peaks,['#8a3d7c','#4d2566','#24123b'])}`;
+ let st='';for(let i=0;i<110;i++){const x=rnd()*100,y=rnd()*70,r=rnd()*1.3+.3;st+=`<circle cx="${x.toFixed(2)}%" cy="${y.toFixed(2)}%" r="${r.toFixed(2)}" fill="#fff" opacity="${(.4+rnd()*.6).toFixed(2)}" ${i%3?'':`class="tw" style="animation-delay:-${(rnd()*3).toFixed(2)}s"`}/>`}
+ return `<svg class="art">${st}</svg><div class="shoot"></div><div class="orb moon"></div>${land(LAND.soft,['#141c48','#0f1638','#0a0f2a'])}`;
+}
+let scene='';
+function applyScene(force){
+ const n=cfg.scene&&cfg.scene!=='auto'?cfg.scene:sceneAt(new Date().getHours());
+ if(n===scene&&!force)return;
+ scene=n;const r=document.documentElement;r.dataset.scene=n;r.dataset.theme=n==='night'?'dark':'light';
+ $('scene').innerHTML=sceneHTML(n);$('scn').textContent=SC[n].label;$('scene-sel').value=cfg.scene||'auto';
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle($('hero')).backgroundColor;
 }
 
 // ---------- settings ----------
@@ -599,6 +663,7 @@ document.querySelectorAll('.num button[data-s]').forEach(b=>b.addEventListener('
 KEYS.forEach(k=>$(k).addEventListener('change',()=>{const[lo,hi]=LIM[k];let v=parseFloat($(k).value);if(isNaN(v))v=cfg[k];cfg[k]=Math.min(hi,Math.max(lo,k==='hours'?Math.round(v*2)/2:Math.round(v)));changed()}));
 $('auto').addEventListener('change',()=>{cfg.auto=$('auto').checked;save();draw()});
 $('chime').addEventListener('change',()=>{cfg.chime=$('chime').checked;save()});
+$('scene-sel').addEventListener('change',()=>{cfg.scene=$('scene-sel').value;save();applyScene(true);draw()});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON|SELECT/.test(e.target.tagName)){e.preventDefault();$('go').click()}});
 addEventListener('pagehide',()=>{tick(Date.now());saveP()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){tick(Date.now());saveP()}});
